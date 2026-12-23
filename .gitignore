@@ -1,0 +1,17 @@
+# Raw scanned log sheet images (excluded from version control)
+*.png
+*.jpg
+*.jpeg
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# macOS / Editor
+.DS_Store
+.vscode/
+.idea/
