@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SLUMP REPORT Viewer</title>
+  <title>FSNL Slump Report — Interactive Dashboard</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -14,13 +14,19 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.12);
+      --accent: #0d9488;
+      --accent-soft: rgba(13, 148, 136, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
       --hover: #f1f5f9;
       --placeholder: #94a3b8;
       --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --grid: #e2e8f0;
     }
 
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg: #0f172a;
         --card: #1e293b;
         --secondary: #0f172a;
@@ -29,10 +35,36 @@
         --muted: #94a3b8;
         --border: #334155;
         --primary: #60a5fa;
+        --primary-soft: rgba(96, 165, 250, 0.18);
+        --accent: #2dd4bf;
+        --accent-soft: rgba(45, 212, 191, 0.16);
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.16);
         --hover: #273549;
         --placeholder: #64748b;
         --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        --grid: #334155;
       }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --secondary: #0f172a;
+      --secondary-fg: #e2e8f0;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96, 165, 250, 0.18);
+      --accent: #2dd4bf;
+      --accent-soft: rgba(45, 212, 191, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --hover: #273549;
+      --placeholder: #64748b;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --grid: #334155;
     }
 
     *, *::before, *::after {
@@ -56,7 +88,7 @@
     }
 
     .container {
-      max-width: 1280px;
+      max-width: 1320px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -69,7 +101,7 @@
       gap: 12px;
     }
 
-    @media (min-width: 640px) {
+    @media (min-width: 720px) {
       .header {
         flex-direction: row;
         align-items: center;
@@ -79,76 +111,94 @@
 
     .title {
       margin: 0;
-      font-size: 1.125rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
     .subtitle {
-      margin: 2px 0 0;
-      font-size: 0.75rem;
+      margin: 3px 0 0;
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .badge {
-      display: inline-block;
-      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
       border-radius: 6px;
       background: var(--card);
       border: 1px solid var(--border);
       font-size: 0.75rem;
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      box-shadow: var(--shadow);
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    @media (min-width: 640px) {
-      .kpi-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-    }
-
-    .kpi-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-      box-shadow: var(--shadow);
-    }
-
-    .kpi-label {
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
-
-    .kpi-value {
-      margin-top: 2px;
-      font-size: 1rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
+      box-shadow: var(--shadow);
     }
 
+    .btn {
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--hover);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+      background: var(--primary);
+    }
+
+    /* Filters */
     .filters {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 12px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       gap: 10px;
       box-shadow: var(--shadow);
     }
 
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
     .filters input,
-    .filters select,
-    .filters button {
+    .filters select {
       font-family: inherit;
       font-size: 0.75rem;
       padding: 6px 10px;
@@ -161,7 +211,7 @@
 
     .filters input {
       flex: 1;
-      min-width: 180px;
+      min-width: 200px;
     }
 
     .filters input::placeholder {
@@ -173,38 +223,344 @@
       border-color: var(--primary);
     }
 
-    .filters button {
-      background: var(--card);
-      cursor: pointer;
-      font-weight: 500;
-      transition: background-color 0.15s ease;
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
 
-    .filters button:hover {
-      background: var(--hover);
+    @media (min-width: 768px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
 
-    .table-card {
+    @media (min-width: 1120px) {
+      .kpi-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
+      border-radius: 10px;
+      padding: 12px 14px;
       box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
-    .table-scroll {
-      overflow-x: auto;
-      overflow-y: auto;
-      max-height: 70vh;
+    .kpi-label {
+      font-size: 0.71rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
-    table {
+    .kpi-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.015em;
+    }
+
+    .kpi-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Analytics Section */
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .metric-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .metric-control select {
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      outline: none;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 960px) {
+      .charts-grid {
+        grid-template-columns: 1.35fr 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .panel-meta {
+      font-size: 0.71rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      position: relative;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .chart-tooltip {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      background: var(--fg);
+      color: var(--bg);
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      line-height: 1.35;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(-50%, -115%);
+      transition: opacity 0.1s ease;
+    }
+
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Comparison + Insights Grid */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 960px) {
+      .insights-grid {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+
+    .comp-table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.75rem;
     }
 
-    thead {
+    .comp-table th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .comp-table th.right,
+    .comp-table td.right {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .comp-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .bar-pair {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 96px;
+    }
+
+    .mini-bar-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--secondary);
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .mini-bar-fill.opc {
+      background: var(--primary);
+    }
+
+    .mini-bar-fill.ppc {
+      background: var(--accent);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .legend-dot.opc {
+      background: var(--primary);
+    }
+
+    .legend-dot.ppc {
+      background: var(--accent);
+    }
+
+    .insights-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .insight-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--secondary);
+      font-size: 0.76rem;
+      line-height: 1.4;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .insight-tag {
+      flex-shrink: 0;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 1px;
+    }
+
+    .tag-blue {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .tag-teal {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tag-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    /* Data Table */
+    .table-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .table-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 62vh;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+    }
+
+    .data-table thead {
       position: sticky;
       top: 0;
       z-index: 10;
@@ -212,15 +568,27 @@
       color: var(--secondary-fg);
     }
 
-    th {
-      padding: 8px 12px;
+    .data-table th {
+      padding: 9px 11px;
       text-align: left;
       font-weight: 600;
       white-space: nowrap;
       border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
     }
 
-    th.sticky-col {
+    .data-table th:hover {
+      background: var(--hover);
+    }
+
+    .data-table th .sort-arrow {
+      margin-left: 4px;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    .data-table th.sticky-col {
       position: sticky;
       left: 0;
       z-index: 20;
@@ -228,50 +596,68 @@
       border-right: 1px solid var(--border);
     }
 
-    tbody tr {
+    .data-table tbody tr {
       border-bottom: 1px solid var(--border);
       transition: background-color 0.12s ease;
     }
 
-    tbody tr:last-child {
+    .data-table tbody tr:last-child {
       border-bottom: none;
     }
 
-    tbody tr:hover {
+    .data-table tbody tr:hover {
       background: var(--hover);
     }
 
-    td {
-      padding: 6px 12px;
+    .data-table td {
+      padding: 6px 11px;
       white-space: nowrap;
     }
 
-    td.sticky-col {
+    .data-table td.sticky-col {
       position: sticky;
       left: 0;
       background: var(--card);
       border-right: 1px solid var(--border);
-      font-weight: 500;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
 
-    tbody tr:hover td.sticky-col {
+    .data-table tbody tr:hover td.sticky-col {
       background: var(--hover);
     }
 
-    td.num {
+    .data-table td.num {
       font-variant-numeric: tabular-nums;
       text-align: right;
     }
 
-    td.cement {
-      font-weight: 500;
-    }
-
-    td.remarks {
+    .data-table td.remarks {
       white-space: normal;
       min-width: 260px;
       max-width: 420px;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+
+    .pill-opc {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .pill-ppc {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .muted-dash {
       color: var(--muted);
     }
   </style>
@@ -281,52 +667,144 @@
     <!-- Header -->
     <div class="header">
       <div>
-        <h1 class="title">SLUMP REPORT.xlsx — Verified Data</h1>
-        <p class="subtitle">99 paste test records transcribed from all 9 log sheets (12/08/2026 – 07/09/2026)</p>
+        <h1 class="title">FSNL Slump Report — Interactive Dashboard</h1>
+        <p class="subtitle">Operational performance analysis for 99 paste-fill test records across 9 scanned log sheets (12/08/2026 – 07/09/2026)</p>
       </div>
-      <div>
-        <span id="count-badge" class="badge">99 rows</span>
+      <div class="header-actions">
+        <span id="count-badge" class="badge">99 / 99 rows</span>
+        <button id="theme-btn" class="btn" type="button" title="Toggle light/dark theme">Toggle theme</button>
+        <button id="export-btn" class="btn btn-primary" type="button">Export CSV</button>
+      </div>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="filters">
+      <div class="filter-row">
+        <input id="search" type="text" placeholder="Search date, time, ratio, or remarks..." />
+        <select id="cement-filter" aria-label="Cement type">
+          <option value="">All Cements</option>
+          <option value="OPC">OPC</option>
+          <option value="PPC">PPC</option>
+        </select>
+        <select id="ratio-filter" aria-label="GBFS:Cement ratio">
+          <option value="">All Ratios</option>
+        </select>
+        <div class="filter-group">
+          <label for="date-from">From</label>
+          <select id="date-from"></select>
+        </div>
+        <div class="filter-group">
+          <label for="date-to">To</label>
+          <select id="date-to"></select>
+        </div>
+        <select id="quick-filter" aria-label="Quick filter">
+          <option value="">All Records</option>
+          <option value="remarks">With Remarks</option>
+          <option value="missing_density">Missing Paste Density</option>
+          <option value="slump_extreme">Slump &lt; 230 or &gt; 245 mm</option>
+          <option value="high_ug">High UG Pressure (&ge; 21 kg/cm²)</option>
+          <option value="zero_pd">Zero PD Pressure (0 kg/cm²)</option>
+        </select>
+        <button id="reset-btn" class="btn" type="button">Reset</button>
       </div>
     </div>
 
     <!-- Summary KPIs -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Shown / Total</div>
+        <div class="kpi-label">Records Shown</div>
         <div id="kpi-count" class="kpi-value">99 / 99</div>
+        <div id="kpi-dates" class="kpi-sub">21 unique dates</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Avg Slump (mm)</div>
+        <div class="kpi-label">Avg Slump</div>
         <div id="kpi-slump" class="kpi-value">—</div>
+        <div id="kpi-slump-sub" class="kpi-sub">—</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Avg Paste Flow (m³/hr)</div>
+        <div class="kpi-label">Avg Paste Flow</div>
         <div id="kpi-flow" class="kpi-value">—</div>
+        <div id="kpi-flow-sub" class="kpi-sub">—</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">OPC / PPC Split</div>
-        <div id="kpi-split" class="kpi-value">—</div>
+        <div class="kpi-label">Avg Paste Density</div>
+        <div id="kpi-density" class="kpi-value">—</div>
+        <div id="kpi-density-sub" class="kpi-sub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">UG / PD Pressure</div>
+        <div id="kpi-pressure" class="kpi-value">—</div>
+        <div id="kpi-pressure-sub" class="kpi-sub">avg kg/cm²</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Mixer Load &amp; Mix</div>
+        <div id="kpi-mixer" class="kpi-value">—</div>
+        <div id="kpi-split" class="kpi-sub">—</div>
       </div>
     </div>
 
-    <!-- Filter Controls -->
-    <div class="filters">
-      <input id="search" type="text" placeholder="Search date, time, remarks..." />
-      <select id="cement-filter">
-        <option value="">All Cements</option>
-        <option value="OPC">OPC</option>
-        <option value="PPC">PPC</option>
-      </select>
-      <select id="ratio-filter">
-        <option value="">All Ratios</option>
-      </select>
-      <button id="reset-btn" type="button">Reset</button>
+    <!-- Operational Performance Analysis -->
+    <div class="section-header">
+      <h2 class="section-title">Operational Performance Analysis</h2>
+      <div class="metric-control">
+        <label for="metric-select">Chart Metric:</label>
+        <select id="metric-select">
+          <option value="11">Paste Flow (m³/hr)</option>
+          <option value="5">Slump (mm)</option>
+          <option value="6">Paste Density</option>
+          <option value="7">Mixer Load (kW)</option>
+          <option value="13">UG Line Pressure (kg/cm²)</option>
+          <option value="12">PD Discharge Pressure (kg/cm²)</option>
+          <option value="10">Slump Water Flow (m³/hr)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 id="trend-title" class="panel-title">Daily Average Trend</h3>
+          <span id="trend-meta" class="panel-meta">—</span>
+        </div>
+        <div id="trend-chart" class="chart-wrap"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3 id="ratio-title" class="panel-title">Performance by GBFS:Cement Ratio</h3>
+          <span id="ratio-meta" class="panel-meta">—</span>
+        </div>
+        <div id="ratio-chart" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    <div class="insights-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">OPC vs PPC Cement Comparison</h3>
+          <span class="panel-meta">
+            <span class="legend-dot opc"></span>OPC &nbsp;
+            <span class="legend-dot ppc"></span>PPC
+          </span>
+        </div>
+        <div id="cement-comparison"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">Operational Highlights &amp; Data Quality</h3>
+          <span class="panel-meta">Auto-calculated from filtered rows</span>
+        </div>
+        <ul id="insights-list" class="insights-list"></ul>
+      </div>
     </div>
 
     <!-- Table Card -->
     <div class="table-card">
+      <div class="table-toolbar">
+        <h2 class="section-title">Detailed Test Records</h2>
+        <span id="sort-status" class="panel-meta">Sorted by SI No. (asc) — click any header to sort</span>
+      </div>
       <div class="table-scroll">
-        <table>
+        <table class="data-table">
           <thead>
             <tr id="thead-row"></tr>
           </thead>
@@ -335,6 +813,8 @@
       </div>
     </div>
   </div>
+
+  <div id="tooltip" class="chart-tooltip"></div>
 
   <script>
     const DATA = {
@@ -442,82 +922,603 @@
       ]
     };
 
-    const theadRow = document.getElementById('thead-row');
-    DATA.headers.forEach((h, i) => {
-      const th = document.createElement('th');
-      th.textContent = h;
-      if (i === 0) {
-        th.className = 'sticky-col';
+    const METRICS = {
+      5:  { label: 'Slump', unit: 'mm', decimals: 1 },
+      6:  { label: 'Paste Density', unit: '', decimals: 2 },
+      7:  { label: 'Mixer Load', unit: 'kW', decimals: 1 },
+      10: { label: 'Slump Water Flow', unit: 'm³/hr', decimals: 2 },
+      11: { label: 'Paste Flow', unit: 'm³/hr', decimals: 1 },
+      12: { label: 'PD Discharge Pressure', unit: 'kg/cm²', decimals: 2 },
+      13: { label: 'UG Line Pressure', unit: 'kg/cm²', decimals: 1 },
+    };
+
+    const COMP_METRICS = [5, 6, 11, 7, 13, 12, 10];
+
+    const state = {
+      sortCol: 0,
+      sortDir: 'asc',
+    };
+
+    let currentFiltered = DATA.rows.slice();
+
+    function parseDateKey(dmy) {
+      const [d, m, y] = String(dmy).split('/').map(Number);
+      return y * 10000 + m * 100 + d;
+    }
+
+    function shortDate(dmy) {
+      const [d, m] = String(dmy).split('/');
+      return `${d}/${m}`;
+    }
+
+    function statsOf(rows, colIdx) {
+      const vals = rows.map(r => r[colIdx]).filter(v => typeof v === 'number' && !Number.isNaN(v));
+      if (vals.length === 0) return null;
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const avg = sum / vals.length;
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const variance = vals.reduce((a, v) => a + (v - avg) ** 2, 0) / vals.length;
+      return { n: vals.length, avg, min, max, std: Math.sqrt(variance) };
+    }
+
+    function fmtNum(val, decimals = 1) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      return val.toFixed(decimals);
+    }
+
+    // SVG helper
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
       }
-      theadRow.appendChild(th);
-    });
+      return el;
+    }
+
+    // Tooltip
+    const tooltip = document.getElementById('tooltip');
+    function showTooltip(e, lines) {
+      tooltip.innerHTML = '';
+      lines.forEach((line, i) => {
+        const div = document.createElement('div');
+        if (i === 0) div.style.fontWeight = '700';
+        div.textContent = line;
+        tooltip.appendChild(div);
+      });
+      tooltip.style.left = `${e.clientX}px`;
+      tooltip.style.top = `${e.clientY}px`;
+      tooltip.classList.add('visible');
+    }
+    function hideTooltip() {
+      tooltip.classList.remove('visible');
+    }
+
+    // Build headers & filter dropdowns
+    const theadRow = document.getElementById('thead-row');
+    function buildHeaders() {
+      theadRow.innerHTML = '';
+      DATA.headers.forEach((h, i) => {
+        const th = document.createElement('th');
+        if (i === 0) th.className = 'sticky-col';
+        th.appendChild(document.createTextNode(h));
+        const arrow = document.createElement('span');
+        arrow.className = 'sort-arrow';
+        arrow.textContent = state.sortCol === i ? (state.sortDir === 'asc' ? '▲' : '▼') : '↕';
+        th.appendChild(arrow);
+        th.addEventListener('click', () => {
+          if (state.sortCol === i) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortCol = i;
+            state.sortDir = 'asc';
+          }
+          document.getElementById('sort-status').textContent =
+            `Sorted by ${DATA.headers[i]} (${state.sortDir}) — click any header to sort`;
+          buildHeaders();
+          renderTable(currentFiltered);
+        });
+        theadRow.appendChild(th);
+      });
+    }
 
     const ratioSelect = document.getElementById('ratio-filter');
-    const ratios = [...new Set(DATA.rows.map(r => r[4]))];
-    ratios.forEach(rat => {
+    [...new Set(DATA.rows.map(r => r[4]))].forEach(rat => {
       const opt = document.createElement('option');
       opt.value = rat;
       opt.textContent = rat;
       ratioSelect.appendChild(opt);
     });
 
+    const uniqueDates = [...new Set(DATA.rows.map(r => r[1]))]
+      .sort((a, b) => parseDateKey(a) - parseDateKey(b));
+    const dateFromEl = document.getElementById('date-from');
+    const dateToEl = document.getElementById('date-to');
+    uniqueDates.forEach((d, idx) => {
+      const o1 = document.createElement('option');
+      o1.value = String(parseDateKey(d));
+      o1.textContent = d;
+      if (idx === 0) o1.selected = true;
+      dateFromEl.appendChild(o1);
+
+      const o2 = document.createElement('option');
+      o2.value = String(parseDateKey(d));
+      o2.textContent = d;
+      if (idx === uniqueDates.length - 1) o2.selected = true;
+      dateToEl.appendChild(o2);
+    });
+
     const searchEl = document.getElementById('search');
     const cementEl = document.getElementById('cement-filter');
+    const quickEl = document.getElementById('quick-filter');
+    const metricEl = document.getElementById('metric-select');
     const tbody = document.getElementById('tbody');
 
-    function render() {
-      const q = searchEl.value.trim().toLowerCase();
-      const cem = cementEl.value;
-      const rat = ratioSelect.value;
+    function renderKPIs(rows) {
+      const dates = new Set(rows.map(r => r[1]));
+      document.getElementById('count-badge').textContent = `${rows.length} / ${DATA.rows.length} rows`;
+      document.getElementById('kpi-count').textContent = `${rows.length} / ${DATA.rows.length}`;
+      document.getElementById('kpi-dates').textContent = `${dates.size} unique date${dates.size === 1 ? '' : 's'}`;
 
-      const filtered = DATA.rows.filter(r => {
-        if (cem && r[3] !== cem) return false;
-        if (rat && r[4] !== rat) return false;
-        if (q) {
-          const hay = r.map(v => v ?? '').join(' ').toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
+      const slump = statsOf(rows, 5);
+      const flow = statsOf(rows, 11);
+      const dens = statsOf(rows, 6);
+      const ug = statsOf(rows, 13);
+      const pd = statsOf(rows, 12);
+      const mix = statsOf(rows, 7);
+      const opc = rows.filter(r => r[3] === 'OPC').length;
+      const ppc = rows.filter(r => r[3] === 'PPC').length;
+
+      document.getElementById('kpi-slump').textContent = slump ? `${fmtNum(slump.avg, 1)} mm` : '—';
+      document.getElementById('kpi-slump-sub').textContent = slump ? `${slump.min}–${slump.max} mm (σ ${fmtNum(slump.std, 1)})` : 'No data';
+
+      document.getElementById('kpi-flow').textContent = flow ? `${fmtNum(flow.avg, 1)} m³/hr` : '—';
+      document.getElementById('kpi-flow-sub').textContent = flow ? `${flow.min}–${flow.max} m³/hr` : 'No data';
+
+      document.getElementById('kpi-density').textContent = dens ? fmtNum(dens.avg, 2) : '—';
+      document.getElementById('kpi-density-sub').textContent = `${dens ? dens.n : 0} / ${rows.length} populated`;
+
+      document.getElementById('kpi-pressure').textContent = ug && pd ? `${fmtNum(ug.avg, 1)} / ${fmtNum(pd.avg, 1)}` : '—';
+      document.getElementById('kpi-pressure-sub').textContent = ug && pd ? `avg kg/cm² (max UG ${ug.max})` : 'No data';
+
+      document.getElementById('kpi-mixer').textContent = mix ? `${fmtNum(mix.avg, 1)} kW` : '—';
+      document.getElementById('kpi-split').textContent = `OPC ${opc} / PPC ${ppc}`;
+    }
+
+    function renderTrendChart(rows, colIdx) {
+      const m = METRICS[colIdx];
+      const wrap = document.getElementById('trend-chart');
+      document.getElementById('trend-title').textContent = `Daily Average ${m.label}`;
+      wrap.innerHTML = '';
+
+      const grouped = new Map();
+      rows.forEach(r => {
+        const val = r[colIdx];
+        if (typeof val !== 'number' || Number.isNaN(val)) return;
+        const d = r[1];
+        if (!grouped.has(d)) grouped.set(d, []);
+        grouped.get(d).push(val);
       });
 
-      document.getElementById('count-badge').textContent = `${filtered.length} rows`;
-      document.getElementById('kpi-count').textContent = `${filtered.length} / ${DATA.rows.length}`;
+      const points = [...grouped.entries()]
+        .sort((a, b) => parseDateKey(a[0]) - parseDateKey(b[0]))
+        .map(([date, vals]) => ({
+          date,
+          n: vals.length,
+          avg: vals.reduce((a, b) => a + b, 0) / vals.length,
+          min: Math.min(...vals),
+          max: Math.max(...vals),
+        }));
 
-      if (filtered.length > 0) {
-        const avgSlump = filtered.reduce((s, r) => s + r[5], 0) / filtered.length;
-        const avgFlow = filtered.reduce((s, r) => s + r[11], 0) / filtered.length;
-        const opc = filtered.filter(r => r[3] === 'OPC').length;
-        const ppc = filtered.filter(r => r[3] === 'PPC').length;
-        document.getElementById('kpi-slump').textContent = avgSlump.toFixed(1);
-        document.getElementById('kpi-flow').textContent = avgFlow.toFixed(1);
-        document.getElementById('kpi-split').textContent = `${opc} / ${ppc}`;
-      } else {
-        document.getElementById('kpi-slump').textContent = '—';
-        document.getElementById('kpi-flow').textContent = '—';
-        document.getElementById('kpi-split').textContent = '0 / 0';
+      if (points.length === 0) {
+        document.getElementById('trend-meta').textContent = '0 points';
+        wrap.innerHTML = '<div class="empty-state">No numeric data for the selected filter.</div>';
+        return;
       }
 
+      const overall = statsOf(rows, colIdx);
+      document.getElementById('trend-meta').textContent =
+        `${points.length} dates · overall avg ${fmtNum(overall.avg, m.decimals)}${m.unit ? ' ' + m.unit : ''}`;
+
+      const W = 640, H = 250;
+      const pad = { top: 20, right: 20, bottom: 38, left: 50 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const rawMin = Math.min(...points.map(p => p.avg));
+      const rawMax = Math.max(...points.map(p => p.avg));
+      const span = rawMax - rawMin || Math.max(Math.abs(rawMax) * 0.1, 1);
+      const yMin = rawMin - span * 0.15;
+      const yMax = rawMax + span * 0.15;
+
+      const xPos = i => points.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (points.length - 1)) * plotW;
+      const yPos = v => pad.top + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart-svg', role: 'img', 'aria-label': `Daily average ${m.label} chart` });
+
+      // Horizontal gridlines & Y ticks
+      const ticks = 4;
+      for (let t = 0; t <= ticks; t++) {
+        const val = yMin + (t / ticks) * (yMax - yMin);
+        const y = yPos(val);
+        svg.appendChild(svgEl('line', {
+          x1: pad.left, x2: W - pad.right, y1: y, y2: y,
+          stroke: 'var(--grid)', 'stroke-width': 1
+        }));
+        const lbl = svgEl('text', {
+          x: pad.left - 8, y: y + 3.5, 'text-anchor': 'end',
+          fill: 'var(--muted)', 'font-size': 10
+        });
+        lbl.textContent = fmtNum(val, m.decimals);
+        svg.appendChild(lbl);
+      }
+
+      // Dashed overall average line
+      const avgY = yPos(overall.avg);
+      svg.appendChild(svgEl('line', {
+        x1: pad.left, x2: W - pad.right, y1: avgY, y2: avgY,
+        stroke: 'var(--accent)', 'stroke-width': 1.25, 'stroke-dasharray': '4 4'
+      }));
+
+      // Area & line
+      const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${xPos(i).toFixed(1)},${yPos(p.avg).toFixed(1)}`).join(' ');
+      if (points.length > 1) {
+        const areaPath = `${linePath} L${xPos(points.length - 1).toFixed(1)},${(pad.top + plotH).toFixed(1)} L${xPos(0).toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`;
+        svg.appendChild(svgEl('path', { d: areaPath, fill: 'var(--primary-soft)' }));
+      }
+      svg.appendChild(svgEl('path', {
+        d: linePath, fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.2,
+        'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+      }));
+
+      // X ticks (skip some if crowded)
+      const step = Math.max(1, Math.ceil(points.length / 8));
+      points.forEach((p, i) => {
+        const x = xPos(i);
+        if (i % step === 0 || i === points.length - 1) {
+          const t = svgEl('text', {
+            x, y: H - 14, 'text-anchor': 'middle',
+            fill: 'var(--muted)', 'font-size': 9.5
+          });
+          t.textContent = shortDate(p.date);
+          svg.appendChild(t);
+        }
+
+        const y = yPos(p.avg);
+        const dot = svgEl('circle', {
+          cx: x, cy: y, r: 4, fill: 'var(--card)',
+          stroke: 'var(--primary)', 'stroke-width': 2, style: 'cursor:pointer'
+        });
+        const hit = svgEl('circle', {
+          cx: x, cy: y, r: 11, fill: 'transparent', style: 'cursor:pointer'
+        });
+        const lines = [
+          p.date,
+          `Avg: ${fmtNum(p.avg, m.decimals)}${m.unit ? ' ' + m.unit : ''}`,
+          `Range: ${fmtNum(p.min, m.decimals)} – ${fmtNum(p.max, m.decimals)}`,
+          `Samples: ${p.n}`,
+        ];
+        hit.addEventListener('mouseenter', e => {
+          dot.setAttribute('r', '5.5');
+          showTooltip(e, lines);
+        });
+        hit.addEventListener('mousemove', e => showTooltip(e, lines));
+        hit.addEventListener('mouseleave', () => {
+          dot.setAttribute('r', '4');
+          hideTooltip();
+        });
+        svg.appendChild(dot);
+        svg.appendChild(hit);
+      });
+
+      wrap.appendChild(svg);
+    }
+
+    function renderRatioChart(rows, colIdx) {
+      const m = METRICS[colIdx];
+      const wrap = document.getElementById('ratio-chart');
+      document.getElementById('ratio-title').textContent = `${m.label} by GBFS:Cement Ratio`;
+      wrap.innerHTML = '';
+
+      const grouped = new Map();
+      rows.forEach(r => {
+        const val = r[colIdx];
+        if (typeof val !== 'number' || Number.isNaN(val)) return;
+        const rat = r[4];
+        if (!grouped.has(rat)) grouped.set(rat, []);
+        grouped.get(rat).push(val);
+      });
+
+      const items = [...grouped.entries()].map(([ratio, vals]) => {
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        return {
+          ratio,
+          n: vals.length,
+          avg,
+          min: Math.min(...vals),
+          max: Math.max(...vals),
+        };
+      }).sort((a, b) => b.avg - a.avg);
+
+      if (items.length === 0) {
+        document.getElementById('ratio-meta').textContent = '0 ratios';
+        wrap.innerHTML = '<div class="empty-state">No numeric data for the selected filter.</div>';
+        return;
+      }
+
+      document.getElementById('ratio-meta').textContent =
+        `${items.length} ratio${items.length === 1 ? '' : 's'} · sorted high → low`;
+
+      const rowH = 26;
+      const pad = { top: 8, right: 64, bottom: 10, left: 52 };
+      const W = 460;
+      const H = Math.max(180, pad.top + pad.bottom + items.length * rowH);
+      const plotW = W - pad.left - pad.right;
+
+      const maxVal = Math.max(...items.map(d => d.avg), 0.001);
+      const minVal = Math.min(...items.map(d => d.avg));
+      // Use zero baseline unless values sit in a tight band like slump (220-255) or density (1.7-2.4)
+      const base = (minVal > 0 && minVal / maxVal > 0.65) ? minVal * 0.92 : 0;
+
+      const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart-svg', role: 'img', 'aria-label': `${m.label} by ratio chart` });
+
+      items.forEach((d, idx) => {
+        const y = pad.top + idx * rowH;
+        const barH = 16;
+        const barY = y + (rowH - barH) / 2;
+        const frac = Math.max(0.04, (d.avg - base) / (maxVal - base || 1));
+        const barW = frac * plotW;
+
+        const label = svgEl('text', {
+          x: pad.left - 8, y: barY + barH - 4, 'text-anchor': 'end',
+          fill: 'var(--fg)', 'font-size': 10.5, 'font-weight': 600
+        });
+        label.textContent = d.ratio;
+        svg.appendChild(label);
+
+        svg.appendChild(svgEl('rect', {
+          x: pad.left, y: barY, width: plotW, height: barH, rx: 4,
+          fill: 'var(--secondary)'
+        }));
+
+        const bar = svgEl('rect', {
+          x: pad.left, y: barY, width: barW, height: barH, rx: 4,
+          fill: idx === 0 ? 'var(--primary)' : 'var(--accent)',
+          opacity: idx === 0 ? 1 : 0.85,
+          style: 'cursor:pointer'
+        });
+
+        const valLbl = svgEl('text', {
+          x: pad.left + plotW + 8, y: barY + barH - 4, 'text-anchor': 'start',
+          fill: 'var(--muted)', 'font-size': 10
+        });
+        valLbl.textContent = `${fmtNum(d.avg, m.decimals)} (n=${d.n})`;
+        svg.appendChild(valLbl);
+
+        const lines = [
+          `Ratio ${d.ratio}`,
+          `Avg: ${fmtNum(d.avg, m.decimals)}${m.unit ? ' ' + m.unit : ''}`,
+          `Range: ${fmtNum(d.min, m.decimals)} – ${fmtNum(d.max, m.decimals)}`,
+          `Samples: ${d.n}`,
+        ];
+        bar.addEventListener('mouseenter', e => {
+          bar.setAttribute('opacity', '1');
+          showTooltip(e, lines);
+        });
+        bar.addEventListener('mousemove', e => showTooltip(e, lines));
+        bar.addEventListener('mouseleave', () => {
+          bar.setAttribute('opacity', idx === 0 ? '1' : '0.85');
+          hideTooltip();
+        });
+        svg.appendChild(bar);
+      });
+
+      wrap.appendChild(svg);
+    }
+
+    function renderCementComparison(rows) {
+      const wrap = document.getElementById('cement-comparison');
+      const opcRows = rows.filter(r => r[3] === 'OPC');
+      const ppcRows = rows.filter(r => r[3] === 'PPC');
+
+      if (opcRows.length === 0 && ppcRows.length === 0) {
+        wrap.innerHTML = '<div class="empty-state">No records to compare.</div>';
+        return;
+      }
+
+      const table = document.createElement('table');
+      table.className = 'comp-table';
+
+      const thead = document.createElement('thead');
+      const htr = document.createElement('tr');
+      ['Parameter', 'OPC', 'PPC', 'Visual'].forEach((t, i) => {
+        const th = document.createElement('th');
+        if (i === 1 || i === 2) th.className = 'right';
+        th.textContent = t;
+        htr.appendChild(th);
+      });
+      thead.appendChild(htr);
+      table.appendChild(thead);
+
+      const tbodyEl = document.createElement('tbody');
+      COMP_METRICS.forEach(colIdx => {
+        const m = METRICS[colIdx];
+        const o = statsOf(opcRows, colIdx);
+        const p = statsOf(ppcRows, colIdx);
+        const maxRef = Math.max(o ? o.avg : 0, p ? p.avg : 0, 0.001);
+
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.textContent = m.unit ? `${m.label} (${m.unit})` : m.label;
+
+        const tdO = document.createElement('td');
+        tdO.className = 'right';
+        tdO.textContent = o ? fmtNum(o.avg, m.decimals) : '—';
+
+        const tdP = document.createElement('td');
+        tdP.className = 'right';
+        tdP.textContent = p ? fmtNum(p.avg, m.decimals) : '—';
+
+        const tdBar = document.createElement('td');
+        const pair = document.createElement('div');
+        pair.className = 'bar-pair';
+
+        const t1 = document.createElement('div');
+        t1.className = 'mini-bar-track';
+        const f1 = document.createElement('div');
+        f1.className = 'mini-bar-fill opc';
+        f1.style.width = `${o ? Math.max(4, (o.avg / maxRef) * 100) : 0}%`;
+        t1.appendChild(f1);
+
+        const t2 = document.createElement('div');
+        t2.className = 'mini-bar-track';
+        const f2 = document.createElement('div');
+        f2.className = 'mini-bar-fill ppc';
+        f2.style.width = `${p ? Math.max(4, (p.avg / maxRef) * 100) : 0}%`;
+        t2.appendChild(f2);
+
+        pair.appendChild(t1);
+        pair.appendChild(t2);
+        tdBar.appendChild(pair);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdO);
+        tr.appendChild(tdP);
+        tr.appendChild(tdBar);
+        tbodyEl.appendChild(tr);
+      });
+
+      table.appendChild(tbodyEl);
+      wrap.innerHTML = '';
+      wrap.appendChild(table);
+    }
+
+    function addInsight(list, tagText, tagClass, message) {
+      const li = document.createElement('li');
+      li.className = 'insight-item';
+      const tag = document.createElement('span');
+      tag.className = `insight-tag ${tagClass}`;
+      tag.textContent = tagText;
+      const span = document.createElement('span');
+      span.textContent = message;
+      li.appendChild(tag);
+      li.appendChild(span);
+      list.appendChild(li);
+    }
+
+    function renderInsights(rows) {
+      const list = document.getElementById('insights-list');
+      list.innerHTML = '';
+
+      if (rows.length === 0) {
+        addInsight(list, 'Info', 'tag-blue', 'Adjust or reset filters to see operational highlights.');
+        return;
+      }
+
+      // Best & lowest ratio by avg paste flow
+      const byRatio = new Map();
+      rows.forEach(r => {
+        if (!byRatio.has(r[4])) byRatio.set(r[4], []);
+        byRatio.get(r[4]).push(r[11]);
+      });
+      const ratioStats = [...byRatio.entries()].map(([ratio, vals]) => ({
+        ratio,
+        n: vals.length,
+        avg: vals.reduce((a, b) => a + b, 0) / vals.length,
+      })).sort((a, b) => b.avg - a.avg);
+
+      if (ratioStats.length > 1) {
+        const top = ratioStats[0];
+        const low = ratioStats[ratioStats.length - 1];
+        addInsight(list, 'Flow', 'tag-blue',
+          `Highest avg paste flow: ratio ${top.ratio} (${fmtNum(top.avg, 1)} m³/hr, n=${top.n}). Lowest: ratio ${low.ratio} (${fmtNum(low.avg, 1)} m³/hr, n=${low.n}).`);
+      }
+
+      // Slump stability
+      const slump = statsOf(rows, 5);
+      if (slump) {
+        const outOfBand = rows.filter(r => r[5] < 230 || r[5] > 245).length;
+        addInsight(list, 'Slump', 'tag-teal',
+          `Slump averages ${fmtNum(slump.avg, 1)} mm (range ${slump.min}–${slump.max} mm, σ=${fmtNum(slump.std, 1)}); ${outOfBand} record${outOfBand === 1 ? '' : 's'} fall outside 230–245 mm.`);
+      }
+
+      // Pressure anomalies
+      const peakUG = rows.reduce((best, r) => r[13] > best[13] ? r : best, rows[0]);
+      const zeroPD = rows.filter(r => r[12] === 0).length;
+      const highUG = rows.filter(r => r[13] >= 21).length;
+      addInsight(list, 'Pressure', 'tag-warn',
+        `Peak UG line pressure: ${peakUG[13]} kg/cm² (${peakUG[1]}, ratio ${peakUG[4]}, ${peakUG[3]}). ${highUG} reading${highUG === 1 ? '' : 's'} ≥ 21 kg/cm²; ${zeroPD} reading${zeroPD === 1 ? '' : 's'} with 0 PD pressure.`);
+
+      // Slump water note
+      const peakWater = rows.reduce((best, r) => r[10] > best[10] ? r : best, rows[0]);
+      const waterNonZero = rows.filter(r => r[10] > 0).length;
+      addInsight(list, 'Mix', 'tag-blue',
+        `Slump water added in ${waterNonZero}/${rows.length} tests; peak addition was ${peakWater[10]} m³/hr on ${peakWater[1]} (${peakWater[2]}, ${peakWater[3]} ${peakWater[4]}).`);
+
+      // Data completeness
+      const missingDens = rows.filter(r => r[6] === null).length;
+      const withRemarks = rows.filter(r => r[14] !== null && r[14] !== '').length;
+      addInsight(list, 'Quality', 'tag-teal',
+        `Completeness: ${rows.length - missingDens}/${rows.length} paste density values present (${missingDens} blank on source sheets); ${withRemarks}/${rows.length} records include operational remarks.`);
+    }
+
+    function compareValues(a, b, colIdx) {
+      if (a === null && b === null) return 0;
+      if (a === null) return 1;
+      if (b === null) return -1;
+      if (colIdx === 1) return parseDateKey(a) - parseDateKey(b);
+      if (typeof a === 'number' && typeof b === 'number') return a - b;
+      return String(a).localeCompare(String(b));
+    }
+
+    function renderTable(rows) {
+      const sorted = rows.slice().sort((r1, r2) => {
+        const cmp = compareValues(r1[state.sortCol], r2[state.sortCol], state.sortCol);
+        // Keep nulls always at the bottom regardless of sort direction
+        if (r1[state.sortCol] === null && r2[state.sortCol] !== null) return 1;
+        if (r2[state.sortCol] === null && r1[state.sortCol] !== null) return -1;
+        return state.sortDir === 'asc' ? cmp : -cmp;
+      });
+
       tbody.innerHTML = '';
+      if (sorted.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = DATA.headers.length;
+        td.className = 'empty-state';
+        td.textContent = 'No records match your current filters.';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
       const frag = document.createDocumentFragment();
-      filtered.forEach(r => {
+      sorted.forEach(r => {
         const tr = document.createElement('tr');
         r.forEach((val, idx) => {
           const td = document.createElement('td');
           const isNum = typeof val === 'number';
-          td.textContent = val === null ? '—' : String(val);
-          const classes = [];
           if (idx === 0) {
-            classes.push('sticky-col');
+            td.className = 'sticky-col';
+            td.textContent = String(val);
+          } else if (idx === 3) {
+            const pill = document.createElement('span');
+            pill.className = `pill ${val === 'OPC' ? 'pill-opc' : 'pill-ppc'}`;
+            pill.textContent = String(val);
+            td.appendChild(pill);
           } else if (idx === 14) {
-            classes.push('remarks');
-          } else if (isNum) {
-            classes.push('num');
-          }
-          if (idx === 3) {
-            classes.push('cement');
-          }
-          if (classes.length > 0) {
-            td.className = classes.join(' ');
+            td.className = 'remarks';
+            if (val === null || val === '') {
+              td.innerHTML = '<span class="muted-dash">—</span>';
+            } else {
+              td.textContent = String(val);
+            }
+          } else if (val === null) {
+            td.className = 'num muted-dash';
+            td.textContent = '—';
+          } else {
+            if (isNum) td.className = 'num';
+            td.textContent = String(val);
           }
           tr.appendChild(td);
         });
@@ -526,16 +1527,93 @@
       tbody.appendChild(frag);
     }
 
-    searchEl.addEventListener('input', render);
-    cementEl.addEventListener('change', render);
-    ratioSelect.addEventListener('change', render);
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const cem = cementEl.value;
+      const rat = ratioSelect.value;
+      const fromKey = Number(dateFromEl.value);
+      const toKey = Number(dateToEl.value);
+      const quick = quickEl.value;
+
+      currentFiltered = DATA.rows.filter(r => {
+        if (cem && r[3] !== cem) return false;
+        if (rat && r[4] !== rat) return false;
+        const dk = parseDateKey(r[1]);
+        if (fromKey && dk < fromKey) return false;
+        if (toKey && dk > toKey) return false;
+        if (quick === 'remarks' && !r[14]) return false;
+        if (quick === 'missing_density' && r[6] !== null) return false;
+        if (quick === 'slump_extreme' && r[5] >= 230 && r[5] <= 245) return false;
+        if (quick === 'high_ug' && r[13] < 21) return false;
+        if (quick === 'zero_pd' && r[12] !== 0) return false;
+        if (q) {
+          const hay = r.map(v => v ?? '').join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const metricCol = Number(metricEl.value);
+      renderKPIs(currentFiltered);
+      renderTrendChart(currentFiltered, metricCol);
+      renderRatioChart(currentFiltered, metricCol);
+      renderCementComparison(currentFiltered);
+      renderInsights(currentFiltered);
+      renderTable(currentFiltered);
+    }
+
+    function exportCSV() {
+      const esc = v => {
+        if (v === null || v === undefined) return '';
+        const s = String(v);
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [
+        DATA.headers.map(esc).join(','),
+        ...currentFiltered.map(r => r.map(esc).join(',')),
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `SLUMP_REPORT_filtered_${currentFiltered.length}_rows.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Event bindings
+    [searchEl, cementEl, ratioSelect, dateFromEl, dateToEl, quickEl, metricEl].forEach(el => {
+      el.addEventListener(el === searchEl ? 'input' : 'change', render);
+    });
+
     document.getElementById('reset-btn').addEventListener('click', () => {
       searchEl.value = '';
       cementEl.value = '';
       ratioSelect.value = '';
+      quickEl.value = '';
+      dateFromEl.selectedIndex = 0;
+      dateToEl.selectedIndex = dateToEl.options.length - 1;
+      state.sortCol = 0;
+      state.sortDir = 'asc';
+      document.getElementById('sort-status').textContent =
+        'Sorted by SI No. (asc) — click any header to sort';
+      buildHeaders();
       render();
     });
 
+    document.getElementById('export-btn').addEventListener('click', exportCSV);
+
+    document.getElementById('theme-btn').addEventListener('click', () => {
+      const root = document.documentElement;
+      const cur = root.getAttribute('data-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = cur === 'dark' || (!cur && prefersDark);
+      root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    });
+
+    buildHeaders();
     render();
   </script>
 </body>

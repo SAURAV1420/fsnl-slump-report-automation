@@ -43,10 +43,12 @@ fsnl-slump-report-automation/
   - Provides `xlsx_to_csv()`, `csv_to_xlsx()`, and `verify_match()` helpers.
   - Re-casts numeric columns cleanly during CSV → Excel import while preserving text formatting on date, time, and ratio fields.
   - Compares every cell between `Sheet1` in the workbook and the CSV file to confirm exact parity (`Files match: True`).
-- **Standalone interactive viewer (`slump_report_viewer.html`)**
-  - Works offline in any modern browser with zero external CDN or framework dependencies.
-  - Supports real-time text search (date, time, remarks), cement-type filter (`OPC`/`PPC`), dynamic GBFS:Cement ratio filter, and responsive sticky-header/first-column table navigation.
-  - Dynamically recalculates KPI cards (shown/total count, average slump, average paste flow, OPC/PPC split) as filters change.
+- **Standalone interactive reporting dashboard (`slump_report_viewer.html`)**
+  - Works offline in any modern browser with zero external CDN or framework dependencies (pure HTML/CSS/SVG/JS with light/dark theme toggle).
+  - **Dynamic KPIs:** Records shown/unique dates, average slump (with min–max and std dev), average paste flow, paste density coverage, UG/PD pressure averages, and mixer load with OPC/PPC split.
+  - **Multi-parameter filtering:** Real-time text search, cement type (`OPC`/`PPC`), GBFS:Cement ratio, chronological date range (`From`/`To`), and quick operational filters (with remarks, missing density, slump outside 230–245 mm, high UG pressure ≥ 21 kg/cm², zero PD pressure).
+  - **Operational performance analysis:** Interactive SVG daily trend chart (with overall average line and hover tooltips), GBFS:Cement ratio performance bar chart (metric selector across 7 parameters), OPC vs PPC comparison table with visual bars, and auto-calculated highlights/data-quality callouts.
+  - **Sortable table & CSV export:** Click any column header to sort (handles `DD/MM/YYYY` dates, numbers, nulls, and text) and export the currently filtered subset directly to CSV.
 
 ## Quick Start
 
